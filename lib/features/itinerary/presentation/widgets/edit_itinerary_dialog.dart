@@ -111,8 +111,9 @@ class _EditItineraryDialogState extends State<EditItineraryDialog> {
             if (_formKey.currentState?.validate() ?? false) {
               final updatedItem = ItineraryItem(
                 id: widget.item.id,
+                tripId: widget.item.tripId,
                 title: _titleController.text,
-                description: _descriptionController.text,
+                description: _descriptionController.text.isEmpty ? null : _descriptionController.text,
                 startDate: _startDate,
                 endDate: _endDate,
                 startTime: _startTime,

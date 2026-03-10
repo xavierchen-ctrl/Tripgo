@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:voyage_flow/features/itinerary/presentation/bloc/itinerary_bloc.dart';
+import 'package:voyage_flow/features/itinerary/presentation/bloc/itinerary_event.dart';
 import 'package:voyage_flow/features/itinerary/presentation/bloc/itinerary_state.dart';
 import 'package:voyage_flow/features/itinerary/presentation/widgets/itinerary_item_card.dart';
 import 'package:voyage_flow/features/itinerary/presentation/widgets/add_itinerary_dialog.dart';
+import 'package:voyage_flow/features/trip/domain/entities/trip.dart';
 import 'package:intl/intl.dart';
 
 class ItineraryPage extends StatefulWidget {
-  const ItineraryPage({super.key});
+  final Trip trip;
+  
+  const ItineraryPage({super.key, required this.trip});
 
   @override
   State<ItineraryPage> createState() => _ItineraryPageState();
@@ -20,12 +24,18 @@ class _ItineraryPageState extends State<ItineraryPage> with SingleTickerProvider
   @override
   void initState() {
     super.initState();
-    // 生成 4/9 到 4/15 的日期
-    final startDate = DateTime(2026, 4, 9);
-    for (int i = 0; i < 7; i++) {
+    // 根據 Trip 的日期範圍生成日期列表
+    final startDate = widget.trip.startDate;
+    final endDate = widget.trip.endDate;
+    final dayCount = endDate.difference(startDate).inDays + 1;
+    
+    for (int i = 0; i < dayCount; i++) {
       _dates.add(startDate.add(Duration(days: i)));
     }
     _tabController = TabController(length: _dates.length, vsync: this);
+    
+    // 加載行程項目
+    context.read<ItineraryBloc>().add(LoadItineraryItems());
   }
 
   @override
@@ -42,13 +52,15 @@ class _ItineraryPageState extends State<ItineraryPage> with SingleTickerProvider
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('我的行程'),
+        title: Text(widget.trip.destination),
         elevation: 0,
         bottom: TabBar(
           controller: _tabController,
           isScrollable: false,
+          tabAlignment: TabAlignment.fill,
           labelColor: Colors.white,
           unselectedLabelColor: Colors.white70,
+          labelPadding: EdgeInsets.zero,
           tabs: _dates.map((date) {
             return Tab(
               child: Column(
@@ -62,7 +74,17 @@ class _ItineraryPageState extends State<ItineraryPage> with SingleTickerProvider
           }).toList(),
         ),
       ),
-      body: BlocBuilder<ItineraryBloc, ItineraryState>(
+      body: BlocConsumer<ItineraryBloc, ItineraryState>(
+        listener: (context, state) {
+          if (state is ItineraryError) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.message),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+        },
         builder: (context, state) {
           if (state is ItineraryLoading) {
             return const Center(child: CircularProgressIndicator());
@@ -70,7 +92,10 @@ class _ItineraryPageState extends State<ItineraryPage> with SingleTickerProvider
             return TabBarView(
               controller: _tabController,
               children: _dates.map((date) {
-                final dayItems = state.items.where((item) => _isSameDay(item.startDate, date)).toList();
+                // 根據 tripId 和日期過濾行程項目
+                final dayItems = state.items
+                    .where((item) => item.tripId == widget.trip.id && _isSameDay(item.startDate, date))
+                    .toList();
                 
                 if (dayItems.isEmpty) {
                   return Center(
@@ -100,7 +125,10 @@ class _ItineraryPageState extends State<ItineraryPage> with SingleTickerProvider
             context: context,
             builder: (dialogContext) => BlocProvider.value(
               value: context.read<ItineraryBloc>(),
-              child: AddItineraryDialog(selectedDate: selectedDate),
+              child: AddItineraryDialog(
+                selectedDate: selectedDate,
+                tripId: widget.trip.id,
+              ),
             ),
           );
         },

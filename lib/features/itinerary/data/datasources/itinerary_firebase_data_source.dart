@@ -18,12 +18,34 @@ class ItineraryFirebaseDataSourceImpl implements ItineraryFirebaseDataSource {
 
   @override
   Future<List<ItineraryItemModel>> getAllItineraryItems() async {
-    final snapshot = await _firestore.collection(_collection).get();
-    return snapshot.docs.map((doc) {
-      final data = doc.data();
-      data['id'] = doc.id;
-      return ItineraryItemModel.fromJson(data);
-    }).toList();
+    try {
+      final snapshot = await _firestore.collection(_collection).get();
+      final items = <ItineraryItemModel>[];
+      
+      for (var doc in snapshot.docs) {
+        try {
+          final data = doc.data();
+          data['id'] = doc.id;
+          
+          // 清理沒有 tripId 的舊數據
+          if (data['tripId'] == null) {
+            await _firestore.collection(_collection).doc(doc.id).delete();
+            continue;
+          }
+          
+          items.add(ItineraryItemModel.fromJson(data));
+        } catch (e) {
+          print('Error parsing itinerary item ${doc.id}: $e');
+          // 刪除無法解析的數據
+          await _firestore.collection(_collection).doc(doc.id).delete();
+        }
+      }
+      
+      return items;
+    } catch (e) {
+      print('Error getting itinerary items: $e');
+      return [];
+    }
   }
 
   @override
@@ -39,7 +61,15 @@ class ItineraryFirebaseDataSourceImpl implements ItineraryFirebaseDataSource {
 
   @override
   Future<void> addItineraryItem(ItineraryItemModel item) async {
-    await _firestore.collection(_collection).doc(item.id).set(item.toJson());
+    try {
+      final json = item.toJson();
+      print('Adding itinerary item with data: $json');
+      await _firestore.collection(_collection).doc(item.id).set(json);
+      print('Itinerary item added successfully');
+    } catch (e) {
+      print('Error in addItineraryItem: $e');
+      rethrow;
+    }
   }
 
   @override

@@ -6,6 +6,7 @@ void main() {
     test('should create itinerary item with correct properties', () {
       final item = ItineraryItem(
         id: '1',
+        tripId: 'trip1',
         title: 'Test Trip',
         description: 'Test Description',
         startDate: DateTime(2024, 1, 1),
@@ -16,6 +17,7 @@ void main() {
       );
 
       expect(item.id, '1');
+      expect(item.tripId, 'trip1');
       expect(item.title, 'Test Trip');
       expect(item.location, 'Tokyo');
     });
@@ -23,6 +25,7 @@ void main() {
     test('should support equality comparison', () {
       final item1 = ItineraryItem(
         id: '1',
+        tripId: 'trip1',
         title: 'Test',
         description: 'Desc',
         startDate: DateTime(2024, 1, 1),
@@ -32,6 +35,7 @@ void main() {
 
       final item2 = ItineraryItem(
         id: '1',
+        tripId: 'trip1',
         title: 'Test',
         description: 'Desc',
         startDate: DateTime(2024, 1, 1),

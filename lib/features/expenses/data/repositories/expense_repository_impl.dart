@@ -1,3 +1,5 @@
+import 'package:dartz/dartz.dart';
+import 'package:voyage_flow/core/errors/failures.dart';
 import 'package:voyage_flow/features/expenses/data/datasources/expense_firebase_data_source.dart';
 import 'package:voyage_flow/features/expenses/data/models/expense_model.dart';
 import 'package:voyage_flow/features/expenses/domain/entities/expense.dart';
@@ -9,24 +11,44 @@ class ExpenseRepositoryImpl implements ExpenseRepository {
   ExpenseRepositoryImpl(this.firebaseDataSource);
 
   @override
-  Future<List<Expense>> getAllExpenses() async {
-    return await firebaseDataSource.getAllExpenses();
+  Future<Either<Failure, List<Expense>>> getAllExpenses(String tripId) async {
+    try {
+      final expenses = await firebaseDataSource.getAllExpenses(tripId);
+      return Right(expenses);
+    } catch (e) {
+      return Left(CacheFailure('Failed to get expenses: $e'));
+    }
   }
 
   @override
-  Future<void> addExpense(Expense expense) async {
-    final model = ExpenseModel.fromEntity(expense);
-    await firebaseDataSource.addExpense(model);
+  Future<Either<Failure, void>> addExpense(Expense expense) async {
+    try {
+      final model = ExpenseModel.fromEntity(expense);
+      await firebaseDataSource.addExpense(model);
+      return const Right(null);
+    } catch (e) {
+      return Left(CacheFailure('Failed to add expense: $e'));
+    }
   }
 
   @override
-  Future<void> deleteExpense(String id) async {
-    await firebaseDataSource.deleteExpense(id);
+  Future<Either<Failure, void>> updateExpense(Expense expense) async {
+    try {
+      final model = ExpenseModel.fromEntity(expense);
+      await firebaseDataSource.updateExpense(model);
+      return const Right(null);
+    } catch (e) {
+      return Left(CacheFailure('Failed to update expense: $e'));
+    }
   }
 
   @override
-  Future<double> getTotalExpenses(String currency) async {
-    final expenses = await firebaseDataSource.getAllExpenses();
-    return expenses.fold<double>(0.0, (sum, expense) => sum + expense.amount);
+  Future<Either<Failure, void>> deleteExpense(String id) async {
+    try {
+      await firebaseDataSource.deleteExpense(id);
+      return const Right(null);
+    } catch (e) {
+      return Left(CacheFailure('Failed to delete expense: $e'));
+    }
   }
 }

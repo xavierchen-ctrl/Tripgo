@@ -1,36 +1,34 @@
-import 'package:voyage_flow/core/usecases/usecase.dart';
+import 'package:dartz/dartz.dart';
+import 'package:voyage_flow/core/errors/failures.dart';
 import 'package:voyage_flow/features/expenses/domain/entities/expense.dart';
 import 'package:voyage_flow/features/expenses/domain/repositories/expense_repository.dart';
 
-class GetAllExpenses implements UseCase<List<Expense>, NoParams> {
+class GetAllExpenses {
   final ExpenseRepository repository;
 
   GetAllExpenses(this.repository);
 
-  @override
-  Future<List<Expense>> call(NoParams params) async {
-    return await repository.getAllExpenses();
+  Future<Either<Failure, List<Expense>>> call(String tripId) async {
+    return await repository.getAllExpenses(tripId);
   }
 }
 
-class AddExpense implements UseCase<void, Expense> {
+class AddExpense {
   final ExpenseRepository repository;
 
   AddExpense(this.repository);
 
-  @override
-  Future<void> call(Expense params) async {
-    return await repository.addExpense(params);
+  Future<Either<Failure, void>> call(Expense expense) async {
+    return await repository.addExpense(expense);
   }
 }
 
-class DeleteExpense implements UseCase<void, String> {
+class DeleteExpense {
   final ExpenseRepository repository;
 
   DeleteExpense(this.repository);
 
-  @override
-  Future<void> call(String params) async {
-    return await repository.deleteExpense(params);
+  Future<Either<Failure, void>> call(String id) async {
+    return await repository.deleteExpense(id);
   }
 }

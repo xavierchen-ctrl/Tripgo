@@ -1,17 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:voyage_flow/features/exchange_rate/presentation/bloc/exchange_rate_bloc.dart';
+import 'package:voyage_flow/features/exchange_rate/presentation/bloc/exchange_rate_event.dart';
+import 'package:voyage_flow/features/exchange_rate/presentation/bloc/exchange_rate_state.dart';
+import 'package:voyage_flow/injection_container.dart' as di;
 
-class ExchangeRatePage extends StatefulWidget {
+class ExchangeRatePage extends StatelessWidget {
   const ExchangeRatePage({super.key});
 
   @override
-  State<ExchangeRatePage> createState() => _ExchangeRatePageState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => di.sl<ExchangeRateBloc>(),
+      child: const ExchangeRateView(),
+    );
+  }
 }
 
-class _ExchangeRatePageState extends State<ExchangeRatePage> {
+class ExchangeRateView extends StatefulWidget {
+  const ExchangeRateView({super.key});
+
+  @override
+  State<ExchangeRateView> createState() => _ExchangeRateViewState();
+}
+
+class _ExchangeRateViewState extends State<ExchangeRateView> {
   final _amountController = TextEditingController(text: '1000');
   String _fromCurrency = 'JPY';
   String _toCurrency = 'TWD';
-  double _result = 0.0;
 
   final List<String> _currencies = ['JPY', 'TWD', 'USD', 'EUR', 'GBP', 'CNY', 'KRW', 'THB'];
 
@@ -22,10 +38,21 @@ class _ExchangeRatePageState extends State<ExchangeRatePage> {
   }
 
   void _convert() {
-    // TODO: Implement actual conversion using ExchangeRateBloc
-    setState(() {
-      _result = double.tryParse(_amountController.text) ?? 0.0;
-    });
+    final amount = double.tryParse(_amountController.text);
+    if (amount == null || amount <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('請輸入有效的金額')),
+      );
+      return;
+    }
+
+    context.read<ExchangeRateBloc>().add(
+      ConvertCurrencyEvent(
+        amount: amount,
+        fromCurrency: _fromCurrency,
+        toCurrency: _toCurrency,
+      ),
+    );
   }
 
   @override
@@ -58,7 +85,7 @@ class _ExchangeRatePageState extends State<ExchangeRatePage> {
                       children: [
                         Expanded(
                           child: DropdownButtonFormField<String>(
-                            initialValue: _fromCurrency,
+                            value: _fromCurrency,
                             decoration: const InputDecoration(
                               labelText: '來源幣別',
                               border: OutlineInputBorder(),
@@ -80,7 +107,7 @@ class _ExchangeRatePageState extends State<ExchangeRatePage> {
                         ),
                         Expanded(
                           child: DropdownButtonFormField<String>(
-                            initialValue: _toCurrency,
+                            value: _toCurrency,
                             decoration: const InputDecoration(
                               labelText: '目標幣別',
                               border: OutlineInputBorder(),
@@ -108,25 +135,89 @@ class _ExchangeRatePageState extends State<ExchangeRatePage> {
               ),
             ),
             const SizedBox(height: 24),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  children: [
-                    Text(
-                      '結果',
-                      style: Theme.of(context).textTheme.titleMedium,
+            BlocBuilder<ExchangeRateBloc, ExchangeRateState>(
+              builder: (context, state) {
+                if (state is ExchangeRateLoading) {
+                  return const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(24),
+                      child: Center(
+                        child: CircularProgressIndicator(),
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      '${_result.toStringAsFixed(2)} $_toCurrency',
-                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
+                  );
+                } else if (state is CurrencyConverted) {
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        children: [
+                          Text(
+                            '結果',
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
+                          const SizedBox(height: 8),
+                          Text(
+                            '${state.amount.toStringAsFixed(2)} ${state.fromCurrency}',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                          const Icon(Icons.arrow_downward, size: 32),
+                          Text(
+                            '${state.result.toStringAsFixed(2)} ${state.toCurrency}',
+                            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
-                ),
-              ),
+                  );
+                } else if (state is ExchangeRateError) {
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.error_outline,
+                            size: 48,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            state.message,
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      children: [
+                        Text(
+                          '結果',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '請輸入金額並點擊轉換',
+                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                                color: Theme.of(context).textTheme.bodySmall?.color,
+                              ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
           ],
         ),

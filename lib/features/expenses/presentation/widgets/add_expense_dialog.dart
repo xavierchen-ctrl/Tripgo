@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:voyage_flow/features/expenses/domain/entities/expense.dart';
 
 class AddExpenseDialog extends StatefulWidget {
+  final String tripId;
   final DateTime selectedDate;
   final Function(Expense) onAdd;
 
-  const AddExpenseDialog({super.key, required this.selectedDate, required this.onAdd});
+  const AddExpenseDialog({
+    super.key,
+    required this.tripId,
+    required this.selectedDate,
+    required this.onAdd,
+  });
 
   @override
   State<AddExpenseDialog> createState() => _AddExpenseDialogState();
@@ -17,7 +24,122 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
   final _amountController = TextEditingController();
   final _noteController = TextEditingController();
   String? _selectedPayer;
-  final List<String> _payers = ['Xavier', 'Jasper', 'Joe', 'Stephen'];
+  List<String> _payers = ['Xavier', 'Hazel', 'Jasper', 'Joe', 'Stephen'];
+  static const String _payersCollection = 'settings';
+  static const String _payersDoc = 'payers';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadPayers();
+  }
+
+  Future<void> _loadPayers() async {
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection(_payersCollection)
+          .doc(_payersDoc)
+          .get();
+      
+      if (doc.exists && doc.data() != null) {
+        final data = doc.data()!;
+        if (data['list'] != null) {
+          setState(() {
+            _payers = List<String>.from(data['list']);
+          });
+        }
+      }
+    } catch (e) {
+      // Keep default payers if load fails
+    }
+  }
+
+  Future<void> _savePayers() async {
+    try {
+      await FirebaseFirestore.instance
+          .collection(_payersCollection)
+          .doc(_payersDoc)
+          .set({'list': _payers});
+    } catch (e) {
+      // Handle error
+    }
+  }
+
+  void _showManagePayersDialog() {
+    final addController = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('管理付款人'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: addController,
+                      decoration: const InputDecoration(
+                        labelText: '新增付款人',
+                        hintText: '輸入名稱',
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.add_circle, color: Colors.white),
+                    onPressed: () {
+                      if (addController.text.isNotEmpty) {
+                        setState(() {
+                          _payers.add(addController.text);
+                        });
+                        _savePayers();
+                        addController.clear();
+                        Navigator.pop(dialogContext);
+                        _showManagePayersDialog();
+                      }
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const Divider(),
+              const SizedBox(height: 8),
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: _payers.length,
+                  itemBuilder: (context, index) {
+                    return ListTile(
+                      title: Text(_payers[index]),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.red),
+                        onPressed: () {
+                          setState(() {
+                            _payers.removeAt(index);
+                          });
+                          _savePayers();
+                          Navigator.pop(dialogContext);
+                          _showManagePayersDialog();
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('完成'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -52,19 +174,30 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
                   return null;
                 },
               ),
-              DropdownButtonFormField<String>(
-                value: _selectedPayer,
-                decoration: const InputDecoration(labelText: '付款人'),
-                items: _payers.map((payer) {
-                  return DropdownMenuItem(
-                    value: payer,
-                    child: Text(payer),
-                  );
-                }).toList(),
-                onChanged: (value) {
-                  setState(() => _selectedPayer = value);
-                },
-                validator: (value) => value == null ? '請選擇付款人' : null,
+              Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      value: _selectedPayer,
+                      decoration: const InputDecoration(labelText: '付款人'),
+                      items: _payers.map((payer) {
+                        return DropdownMenuItem(
+                          value: payer,
+                          child: Text(payer),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        setState(() => _selectedPayer = value);
+                      },
+                      validator: (value) => value == null ? '請選擇付款人' : null,
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.settings),
+                    tooltip: '管理付款人',
+                    onPressed: _showManagePayersDialog,
+                  ),
+                ],
               ),
               TextFormField(
                 controller: _noteController,
@@ -85,6 +218,7 @@ class _AddExpenseDialogState extends State<AddExpenseDialog> {
             if (_formKey.currentState?.validate() ?? false) {
               final expense = Expense(
                 id: DateTime.now().millisecondsSinceEpoch.toString(),
+                tripId: widget.tripId,
                 name: _nameController.text,
                 amount: double.parse(_amountController.text),
                 payer: _selectedPayer!,

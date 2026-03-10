@@ -6,8 +6,13 @@ import 'package:voyage_flow/features/itinerary/presentation/bloc/itinerary_event
 
 class AddItineraryDialog extends StatefulWidget {
   final DateTime selectedDate;
+  final String tripId;
   
-  const AddItineraryDialog({super.key, required this.selectedDate});
+  const AddItineraryDialog({
+    super.key, 
+    required this.selectedDate,
+    required this.tripId,
+  });
 
   @override
   State<AddItineraryDialog> createState() => _AddItineraryDialogState();
@@ -104,18 +109,31 @@ class _AddItineraryDialogState extends State<AddItineraryDialog> {
         ElevatedButton(
           onPressed: () {
             if (_formKey.currentState?.validate() ?? false) {
-              final item = ItineraryItem(
-                id: DateTime.now().millisecondsSinceEpoch.toString(),
-                title: _titleController.text,
-                description: _descriptionController.text,
-                startDate: _startDate,
-                endDate: _endDate,
-                startTime: _startTime,
-                endTime: _endTime,
-                location: _locationController.text,
-              );
-              context.read<ItineraryBloc>().add(AddItineraryItemEvent(item));
-              Navigator.pop(context);
+              try {
+                final item = ItineraryItem(
+                  id: DateTime.now().millisecondsSinceEpoch.toString(),
+                  tripId: widget.tripId,
+                  title: _titleController.text.trim(),
+                  description: _descriptionController.text.trim().isEmpty ? null : _descriptionController.text.trim(),
+                  startDate: _startDate,
+                  endDate: _endDate,
+                  startTime: _startTime,
+                  endTime: _endTime,
+                  location: _locationController.text.trim(),
+                );
+                
+                print('Creating itinerary item: ${item.title} for trip ${item.tripId}');
+                context.read<ItineraryBloc>().add(AddItineraryItemEvent(item));
+                Navigator.pop(context);
+              } catch (e) {
+                print('Error creating itinerary item: $e');
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('新增失敗: $e'),
+                    backgroundColor: Colors.red,
+                  ),
+                );
+              }
             }
           },
           child: const Text('新增'),

@@ -4,10 +4,9 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:voyage_flow/core/config/firebase_config.dart';
 import 'package:voyage_flow/features/itinerary/presentation/bloc/itinerary_bloc.dart';
 import 'package:voyage_flow/features/itinerary/presentation/bloc/itinerary_event.dart';
-import 'package:voyage_flow/features/itinerary/presentation/pages/itinerary_page.dart';
-import 'package:voyage_flow/features/expenses/presentation/pages/expense_page.dart';
-import 'package:voyage_flow/features/exchange_rate/presentation/pages/exchange_rate_page.dart';
-import 'package:voyage_flow/features/translator/presentation/pages/translator_page.dart';
+import 'package:voyage_flow/features/trip/presentation/bloc/trip_bloc.dart';
+import 'package:voyage_flow/features/expenses/presentation/bloc/expense_bloc.dart';
+import 'package:voyage_flow/features/trip/presentation/pages/trip_list_page.dart';
 import 'package:voyage_flow/injection_container.dart' as di;
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -82,62 +81,19 @@ class MyApp extends StatelessWidget {
           indicatorColor: const Color(0xFF1976D2).withOpacity(0.3),
         ),
       ),
-      home: BlocProvider(
-        create: (_) => di.sl<ItineraryBloc>()..add(LoadItineraryItems()),
-        child: const HomePage(),
-      ),
-    );
-  }
-}
-
-class HomePage extends StatefulWidget {
-  const HomePage({super.key});
-
-  @override
-  State<HomePage> createState() => _HomePageState();
-}
-
-class _HomePageState extends State<HomePage> {
-  int _currentIndex = 0;
-
-  final List<Widget> _pages = [
-    const ItineraryPage(),
-    const ExpensePage(),
-    const ExchangeRatePage(),
-    const TranslatorPage(),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: _pages[_currentIndex],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: (index) {
-          setState(() => _currentIndex = index);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.map_outlined),
-            selectedIcon: Icon(Icons.map),
-            label: '行程',
+      home: MultiBlocProvider(
+        providers: [
+          BlocProvider(
+            create: (_) => di.sl<TripBloc>(),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.account_balance_wallet_outlined),
-            selectedIcon: Icon(Icons.account_balance_wallet),
-            label: '記帳',
+          BlocProvider(
+            create: (_) => di.sl<ItineraryBloc>()..add(LoadItineraryItems()),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.currency_exchange_outlined),
-            selectedIcon: Icon(Icons.currency_exchange),
-            label: '匯率',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.translate_outlined),
-            selectedIcon: Icon(Icons.translate),
-            label: '翻譯',
+          BlocProvider(
+            create: (_) => di.sl<ExpenseBloc>(),
           ),
         ],
+        child: const TripListPage(),
       ),
     );
   }

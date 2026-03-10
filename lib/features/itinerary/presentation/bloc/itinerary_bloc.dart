@@ -40,10 +40,12 @@ class ItineraryBloc extends Bloc<ItineraryEvent, ItineraryState> {
     Emitter<ItineraryState> emit,
   ) async {
     try {
+      emit(ItineraryLoading());
       await addItineraryItem(event.item);
       add(LoadItineraryItems());
     } catch (e) {
-      emit(ItineraryError(e.toString()));
+      print('Error adding itinerary item: $e');
+      emit(ItineraryError('新增行程失敗: ${e.toString()}'));
     }
   }
 

@@ -4,8 +4,9 @@ import 'package:voyage_flow/features/itinerary/domain/entities/itinerary_item.da
 class ItineraryItemModel extends ItineraryItem {
   const ItineraryItemModel({
     required super.id,
+    required super.tripId,
     required super.title,
-    required super.description,
+    super.description,
     required super.startDate,
     required super.endDate,
     super.startTime,
@@ -18,13 +19,18 @@ class ItineraryItemModel extends ItineraryItem {
   factory ItineraryItemModel.fromJson(Map<String, dynamic> json) {
     return ItineraryItemModel(
       id: json['id'] as String,
-      title: json['title'] as String,
-      description: json['description'] as String,
-      startDate: DateTime.parse(json['startDate'] as String),
-      endDate: DateTime.parse(json['endDate'] as String),
+      tripId: json['tripId'] as String? ?? 'unknown', // 容錯處理
+      title: json['title'] as String? ?? 'Untitled',
+      description: json['description'] as String?,
+      startDate: json['startDate'] != null 
+          ? DateTime.parse(json['startDate'] as String)
+          : DateTime.now(),
+      endDate: json['endDate'] != null
+          ? DateTime.parse(json['endDate'] as String)
+          : DateTime.now(),
       startTime: json['startTime'] != null ? TimeOfDay(hour: json['startTime']['hour'], minute: json['startTime']['minute']) : null,
       endTime: json['endTime'] != null ? TimeOfDay(hour: json['endTime']['hour'], minute: json['endTime']['minute']) : null,
-      location: json['location'] as String,
+      location: json['location'] as String? ?? 'Unknown',
       latitude: json['latitude'] as double?,
       longitude: json['longitude'] as double?,
     );
@@ -33,6 +39,7 @@ class ItineraryItemModel extends ItineraryItem {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'tripId': tripId,
       'title': title,
       'description': description,
       'startDate': startDate.toIso8601String(),
@@ -48,6 +55,7 @@ class ItineraryItemModel extends ItineraryItem {
   factory ItineraryItemModel.fromEntity(ItineraryItem item) {
     return ItineraryItemModel(
       id: item.id,
+      tripId: item.tripId,
       title: item.title,
       description: item.description,
       startDate: item.startDate,

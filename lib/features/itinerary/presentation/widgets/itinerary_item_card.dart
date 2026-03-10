@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:voyage_flow/core/utils/helpers.dart';
 import 'package:voyage_flow/features/itinerary/domain/entities/itinerary_item.dart';
 import 'package:voyage_flow/features/itinerary/presentation/bloc/itinerary_bloc.dart';
 import 'package:voyage_flow/features/itinerary/presentation/bloc/itinerary_event.dart';

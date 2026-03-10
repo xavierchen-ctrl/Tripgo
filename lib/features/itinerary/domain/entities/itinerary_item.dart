@@ -3,8 +3,9 @@ import 'package:flutter/material.dart';
 
 class ItineraryItem extends Equatable {
   final String id;
+  final String tripId; // 關聯到 Trip
   final String title;
-  final String description;
+  final String? description;
   final DateTime startDate;
   final DateTime endDate;
   final TimeOfDay? startTime;
@@ -15,8 +16,9 @@ class ItineraryItem extends Equatable {
 
   const ItineraryItem({
     required this.id,
+    required this.tripId,
     required this.title,
-    required this.description,
+    this.description,
     required this.startDate,
     required this.endDate,
     this.startTime,
@@ -27,5 +29,5 @@ class ItineraryItem extends Equatable {
   });
 
   @override
-  List<Object?> get props => [id, title, description, startDate, endDate, startTime, endTime, location, latitude, longitude];
+  List<Object?> get props => [id, tripId, title, description, startDate, endDate, startTime, endTime, location, latitude, longitude];
 }

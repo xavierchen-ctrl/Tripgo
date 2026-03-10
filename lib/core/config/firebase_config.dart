@@ -8,5 +8,5 @@ class FirebaseConfig {
   static const String storageBucket = "tripgo-3a645.firebasestorage.app";
   static const String messagingSenderId = "748832005286";
   static const String appId = "1:748832005286:web:b1b81073107a1f0f5b2867";
-  static const String measurementId = "YOUR_MEASUREMENT_ID"; // 如果有的話
+  static const String measurementId = "G-XXXXXXXXXX"; // 可選的 Analytics ID
 }
